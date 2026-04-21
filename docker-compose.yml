@@ -1,0 +1,55 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: delco
+      POSTGRES_PASSWORD: delco
+      POSTGRES_DB: delco
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U delco"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  nominatim:
+    image: mediagis/nominatim:4.4
+    environment:
+      PBF_URL: https://download.geofabrik.de/north-america/us/pennsylvania-latest.osm.pbf
+      REPLICATION_URL: https://download.geofabrik.de/north-america/us/pennsylvania-updates/
+      IMPORT_WIKIPEDIA: "false"
+      NOMINATIM_PASSWORD: nominatim
+    volumes:
+      - nominatim_data:/var/lib/postgresql/14/main
+    # Nominatim exposes port 8080 internally only — not bound to host
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8080/status || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 20
+      start_period: 1800s  # Up to 30 min for initial import
+
+  backend:
+    build: ./backend
+    environment:
+      DATABASE_URL: postgresql+asyncpg://delco:delco@postgres:5432/delco
+      NOMINATIM_URL: http://nominatim:8080
+    depends_on:
+      postgres:
+        condition: service_healthy
+      nominatim:
+        condition: service_started
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "8080:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  nominatim_data:
