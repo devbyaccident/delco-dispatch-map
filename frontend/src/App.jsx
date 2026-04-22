@@ -20,6 +20,7 @@ export default function App() {
   const [loading, setLoading] = useState(false);
   const [lastUpdated, setLastUpdated] = useState(null);
   const [error, setError] = useState(null);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const intervalRef = useRef(null);
 
   const loadEvents = useCallback(async (fs) => {
@@ -86,8 +87,12 @@ export default function App() {
 
   return (
     <div className="app">
-      <aside className="sidebar">
+      {sidebarOpen && (
+        <div className="sidebar-backdrop" onClick={() => setSidebarOpen(false)} />
+      )}
+      <aside className={`sidebar ${sidebarOpen ? 'sidebar--open' : ''}`}>
         <div className="status-bar">
+          <button className="sidebar-close-btn" onClick={() => setSidebarOpen(false)} aria-label="Close">✕</button>
           <span className="status-count">{mappedEvents.length} pin{mappedEvents.length !== 1 ? 's' : ''} · {events.length} event{events.length !== 1 ? 's' : ''}</span>
           {lastUpdated && (
             <span className="status-time">
@@ -109,6 +114,9 @@ export default function App() {
         </div>
       </aside>
       <main className="map-area">
+        <button className="sidebar-toggle-btn" onClick={() => setSidebarOpen(o => !o)} aria-label="Toggle filters">
+          ☰
+        </button>
         <MapView events={mappedEvents} loading={loading} />
       </main>
     </div>
